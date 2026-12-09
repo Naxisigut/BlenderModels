@@ -15,7 +15,7 @@ from mathutils import Vector, Matrix, Euler
 
 
 OUTPUT_DIR = "/Users/sdj_mac_air/Desktop/Repos/Blender/m-mini-m4"
-BLEND_PATH = os.path.join(OUTPUT_DIR, "mac_mini_m4.blend")
+BLEND_PATH = os.path.join(OUTPUT_DIR, "m-mini-m4.blend")
 
 # Real-world dimensions (in meters)
 MM = 0.001
