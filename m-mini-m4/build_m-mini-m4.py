@@ -32,6 +32,42 @@ CORNER_RADIUS = 16.0 * MM       # Vertical XY corner radius
 TOP_BEVEL = 0.95 * MM           # Crisp CNC-milled top edge fillet
 BOTTOM_BEVEL = 1.5 * MM         # Tight bottom undercut fillet
 
+# Normalized CCW outer contour extracted from LocalServe app-icon.png ("LS" mark)
+LS_LOGO_CONTOUR = [
+    (0.14964, 0.47660), (0.12285, 0.47651), (0.11300, 0.47354), (0.10291, 0.47317),
+    (0.04475, 0.45840), (0.01154, 0.44511), (-0.01272, 0.43293), (-0.04134, 0.41503),
+    (-0.07477, 0.38870), (-0.10611, 0.35358), (-0.12069, 0.33161), (-0.13619, 0.30071),
+    (-0.14699, 0.26843), (-0.15430, 0.23590), (-0.15454, 0.17589), (-0.15133, 0.16283),
+    (-0.15095, 0.15274), (-0.14367, 0.12354), (-0.13287, 0.09458), (-0.12185, 0.07250),
+    (-0.10133, 0.04318), (-0.07308, 0.01493), (-0.03265, -0.01439), (0.02814, -0.04650),
+    (0.07374, -0.06401), (0.12466, -0.07973), (0.16334, -0.09739), (0.18934, -0.11458),
+    (0.21095, -0.13619), (0.22150, -0.15223), (0.23004, -0.17337), (0.23402, -0.18929),
+    (0.23425, -0.21276), (0.22487, -0.24314), (0.20932, -0.26413), (0.18534, -0.27992),
+    (0.16552, -0.28656), (0.14300, -0.29073), (-0.14964, -0.29073), (-0.16878, -0.28651),
+    (-0.19211, -0.27683), (-0.21575, -0.25394), (-0.22593, -0.23434), (-0.23094, -0.21276),
+    (-0.23103, 0.35548), (-0.23495, 0.37479), (-0.24250, 0.39704), (-0.25132, 0.41467),
+    (-0.26406, 0.43183), (-0.27903, 0.44680), (-0.30284, 0.46285), (-0.32941, 0.47261),
+    (-0.35885, 0.47683), (-0.38477, 0.47261), (-0.40920, 0.46399), (-0.43995, 0.44493),
+    (-0.46008, 0.42518), (-0.47282, 0.40803), (-0.48497, 0.38375), (-0.49246, 0.36144),
+    (-0.50000, 0.31905), (-0.49993, -0.08304), (-0.50000, -0.25926), (-0.49676, -0.27233),
+    (-0.49644, -0.28905), (-0.48497, -0.33060), (-0.47480, -0.35366), (-0.45157, -0.39012),
+    (-0.41691, -0.42524), (-0.40010, -0.43831), (-0.38144, -0.44954), (-0.34722, -0.46504),
+    (-0.30567, -0.47651), (-0.29225, -0.47683), (-0.27919, -0.48007), (0.25594, -0.48007),
+    (0.30171, -0.47256), (0.33725, -0.46172), (0.36030, -0.45155), (0.40193, -0.42355),
+    (0.43351, -0.39197), (0.45951, -0.35486), (0.47923, -0.31490), (0.48914, -0.28504),
+    (0.49644, -0.25252), (0.49676, -0.23910), (0.50000, -0.22604), (0.49976, -0.16936),
+    (0.48914, -0.12022), (0.47833, -0.09126), (0.46731, -0.06918), (0.44015, -0.02990),
+    (0.42023, -0.00991), (0.36815, 0.02768), (0.30735, 0.05646), (0.26840, 0.07065),
+    (0.17007, 0.10208), (0.13444, 0.11626), (0.10150, 0.13638), (0.07324, 0.16460),
+    (0.06312, 0.18427), (0.05830, 0.19926), (0.05830, 0.22924), (0.06334, 0.24404),
+    (0.07140, 0.25577), (0.07824, 0.26226), (0.09790, 0.27238), (0.12617, 0.28052),
+    (0.35559, 0.28061), (0.36866, 0.28385), (0.38538, 0.28417), (0.40375, 0.28895),
+    (0.43995, 0.30911), (0.45012, 0.31889), (0.45951, 0.33274), (0.46836, 0.35036),
+    (0.47318, 0.36535), (0.47260, 0.39804), (0.46067, 0.42576), (0.45012, 0.44179),
+    (0.44179, 0.45012), (0.42794, 0.45951), (0.40137, 0.47258), (0.36224, 0.48007),
+    (0.16592, 0.48007), (0.15778, 0.47833),
+]
+
 
 def clear_scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -179,6 +215,20 @@ def create_materials():
         bsdf.inputs["Emission Color"].default_value = (0.92, 0.96, 1.0, 1.0)
         bsdf.inputs["Emission Strength"].default_value = 3.5
     mats["led"] = m_led
+
+    # 8. Obsidian Piano-Black Inlaid Top Logo (authentic Mac mini Apple logo finish)
+    m_logo = bpy.data.materials.new("MacMini_Top_Logo")
+    m_logo.use_nodes = True
+    bsdf = m_logo.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Base Color"].default_value = (0.008, 0.009, 0.011, 1.0)
+    bsdf.inputs["Metallic"].default_value = 0.0
+    bsdf.inputs["Roughness"].default_value = 0.08
+    if "IOR" in bsdf.inputs:
+        bsdf.inputs["IOR"].default_value = 1.52
+    if "Coat Weight" in bsdf.inputs:
+        bsdf.inputs["Coat Weight"].default_value = 1.0
+        bsdf.inputs["Coat Roughness"].default_value = 0.04
+    mats["top_logo"] = m_logo
 
     return mats
 
@@ -751,6 +801,108 @@ def build_front_port_details(chassis, mats, col, parent):
     led.parent = parent
 
 
+def offset_ccw_polygon(pts, delta):
+    """Offset a 2D CCW polygon outward (delta > 0) or inward (delta < 0) along mitered vertex normals."""
+    n = len(pts)
+    out = []
+    for i in range(n):
+        x0, y0 = pts[(i - 1) % n]
+        x1, y1 = pts[i]
+        x2, y2 = pts[(i + 1) % n]
+
+        # Outward unit normal for CCW edge (p_a -> p_b) is (dy, -dx) / len
+        dx1, dy1 = x1 - x0, y1 - y0
+        l1 = math.hypot(dx1, dy1) or 1e-9
+        n1x, n1y = dy1 / l1, -dx1 / l1
+
+        dx2, dy2 = x2 - x1, y2 - y1
+        l2 = math.hypot(dx2, dy2) or 1e-9
+        n2x, n2y = dy2 / l2, -dx2 / l2
+
+        mx, my = n1x + n2x, n1y + n2y
+        ml = math.hypot(mx, my)
+        if ml < 1e-6:
+            nx, ny = n1x, n1y
+            scale = delta
+        else:
+            nx, ny = mx / ml, my / ml
+            cos_half = max(0.5, nx * n1x + ny * n1y)
+            scale = delta / cos_half
+        out.append((x1 + nx * scale, y1 + ny * scale))
+    return out
+
+
+def build_top_logo_inlay(chassis, mats, col, parent, size=39.0 * MM):
+    """
+    CNC-cut a flush pocket into the top aluminum face and inlay a solid micro-beveled
+    obsidian-black 3D LS emblem (authentic Mac mini Apple logo construction).
+    """
+    base_pts = [(x * size, y * size) for (x, y) in LS_LOGO_CONTOUR]
+
+    # 1. Cut crisp 0.60 mm CNC pocket into top aluminum face (+0.05 mm hairline clearance)
+    pocket_pts = offset_ccw_polygon(base_pts, 0.05 * MM)
+    bm_cut = bmesh.new()
+    z_cut_bot = BODY_Z_MAX - 0.60 * MM
+    z_cut_top = BODY_Z_MAX + 1.00 * MM
+    v_bot = [bm_cut.verts.new((px, py, z_cut_bot)) for (px, py) in pocket_pts]
+    v_top = [bm_cut.verts.new((px, py, z_cut_top)) for (px, py) in pocket_pts]
+    n = len(pocket_pts)
+    for i in range(n):
+        ni = (i + 1) % n
+        bm_cut.faces.new((v_bot[i], v_bot[ni], v_top[ni], v_top[i]))
+    bm_cut.faces.new(list(reversed(v_bot)))
+    bm_cut.faces.new(v_top)
+    bmesh.ops.recalc_face_normals(bm_cut, faces=bm_cut.faces)
+
+    cut_mesh = bpy.data.meshes.new("Cut_Top_Logo_Pocket")
+    bm_cut.to_mesh(cut_mesh)
+    bm_cut.free()
+    cutter = bpy.data.objects.new("Cut_Top_Logo_Pocket", cut_mesh)
+    apply_boolean_cut(chassis, cutter, col)
+
+    # 2. Build solid flush 3D inlay with a jewel-like top perimeter micro-bevel
+    # Rings from bottom inside pocket up to dead-flat mirror top plane at Z = BODY_Z_MAX
+    bevel_pts = offset_ccw_polygon(base_pts, -0.08 * MM)
+    ring_specs = [
+        (BODY_Z_MAX - 0.56 * MM, base_pts),
+        (BODY_Z_MAX - 0.06 * MM, base_pts),
+        (BODY_Z_MAX,             bevel_pts),
+    ]
+
+    bm = bmesh.new()
+    rings = []
+    for z, rpts in ring_specs:
+        rings.append([bm.verts.new((px, py, z)) for (px, py) in rpts])
+
+    for ri in range(len(rings) - 1):
+        r0, r1 = rings[ri], rings[ri + 1]
+        for i in range(n):
+            ni = (i + 1) % n
+            bm.faces.new((r0[i], r0[ni], r1[ni], r1[i]))
+
+    bm.faces.new(list(reversed(rings[0])))
+    top_face = bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+
+    # Assign clean planar UVs
+    uv_layer = bm.loops.layers.uv.new("UVMap")
+    for face in bm.faces:
+        for loop in face.loops:
+            co = loop.vert.co
+            loop[uv_layer].uv = (co.x / size + 0.5, co.y / size + 0.5)
+
+    logo_mesh = bpy.data.meshes.new("Top_App_Logo")
+    bm.to_mesh(logo_mesh)
+    bm.free()
+
+    logo_obj = bpy.data.objects.new("Top_App_Logo", logo_mesh)
+    logo_obj.data.materials.append(mats["top_logo"])
+    set_smooth_with_weighted_normals(logo_obj, angle_deg=35.0)
+    link_obj(logo_obj, col)
+    logo_obj.parent = parent
+    return logo_obj
+
+
 # ---------------------------------------------------------------------------
 # Studio Lighting, Backdrop & Cameras
 # ---------------------------------------------------------------------------
@@ -860,6 +1012,9 @@ def main():
     # Cut ports and add internal port details
     build_front_port_details(chassis, mats, col_model, root)
     build_rear_port_details(chassis, mats, col_model, root)
+
+    # Cut CNC pocket and inlay flush obsidian-black LS emblem on top surface
+    build_top_logo_inlay(chassis, mats, col_model, root)
 
     # Finalize clean hard-surface normals on chassis AFTER booleans
     set_smooth_with_weighted_normals(chassis, angle_deg=32.0)
