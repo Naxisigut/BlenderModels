@@ -16,6 +16,7 @@ from mathutils import Vector, Matrix, Euler
 
 OUTPUT_DIR = "/Users/sdj_mac_air/Desktop/Repos/Blender/m-mini-m4"
 BLEND_PATH = os.path.join(OUTPUT_DIR, "m-mini-m4.blend")
+GLB_PATH = os.path.join(OUTPUT_DIR, "m-mini-m4.glb")
 
 # Real-world dimensions (in meters)
 MM = 0.001
@@ -28,8 +29,8 @@ BASE_HEIGHT = 4.6 * MM          # Visible lift from desk (Z=0) to bottom of alum
 BODY_Z_MIN = 4.2 * MM           # Slight overlap into pedestal recess
 BODY_Z_MAX = TOTAL_HEIGHT       # 50.0 mm
 CORNER_RADIUS = 16.0 * MM       # Vertical XY corner radius
-TOP_BEVEL = 1.6 * MM            # Crisp top edge fillet
-BOTTOM_BEVEL = 2.6 * MM         # Smooth bottom undercut fillet
+TOP_BEVEL = 0.95 * MM           # Crisp CNC-milled top edge fillet
+BOTTOM_BEVEL = 1.5 * MM         # Tight bottom undercut fillet
 
 
 def clear_scene():
@@ -94,11 +95,9 @@ def create_materials():
 
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    bsdf.inputs["Base Color"].default_value = (0.76, 0.77, 0.785, 1.0)
-    bsdf.inputs["Metallic"].default_value = 0.94
-    bsdf.inputs["Roughness"].default_value = 0.24
-    if "Anisotropic" in bsdf.inputs:
-        bsdf.inputs["Anisotropic"].default_value = 0.12
+    bsdf.inputs["Base Color"].default_value = (0.83, 0.84, 0.85, 1.0)
+    bsdf.inputs["Metallic"].default_value = 0.90
+    bsdf.inputs["Roughness"].default_value = 0.26
 
     # Subtle micro-grain roughness & bump for realistic anodized aluminum
     tex_coord = nt.nodes.new("ShaderNodeTexCoord")
@@ -110,8 +109,8 @@ def create_materials():
     map_r = nt.nodes.new("ShaderNodeMapRange")
     map_r.inputs["From Min"].default_value = 0.35
     map_r.inputs["From Max"].default_value = 0.65
-    map_r.inputs["To Min"].default_value = 0.21
-    map_r.inputs["To Max"].default_value = 0.27
+    map_r.inputs["To Min"].default_value = 0.23
+    map_r.inputs["To Max"].default_value = 0.29
 
     bump = nt.nodes.new("ShaderNodeBump")
     bump.inputs["Strength"].default_value = 0.012
@@ -143,22 +142,22 @@ def create_materials():
     bsdf.inputs["Roughness"].default_value = 0.72
     mats["rubber"] = m_rubber
 
-    # 4. Deep Port Interior (very dark matte)
+    # 4. Deep Port Interior (pure matte black so ports have crisp dark depth)
     m_cavity = bpy.data.materials.new("MacMini_Port_Cavity")
     m_cavity.use_nodes = True
     bsdf = m_cavity.node_tree.nodes["Principled BSDF"]
-    bsdf.inputs["Base Color"].default_value = (0.008, 0.008, 0.01, 1.0)
-    bsdf.inputs["Metallic"].default_value = 0.1
-    bsdf.inputs["Roughness"].default_value = 0.65
+    bsdf.inputs["Base Color"].default_value = (0.002, 0.002, 0.003, 1.0)
+    bsdf.inputs["Metallic"].default_value = 0.0
+    bsdf.inputs["Roughness"].default_value = 0.94
     mats["port_cavity"] = m_cavity
 
-    # 5. Port Metal Shield / Collar (dark brushed steel)
+    # 5. Port Metal Shield / Collar (darkened gunmetal so USB-C doesn't wash out under studio IBL)
     m_pmetal = bpy.data.materials.new("MacMini_Port_Metal")
     m_pmetal.use_nodes = True
     bsdf = m_pmetal.node_tree.nodes["Principled BSDF"]
-    bsdf.inputs["Base Color"].default_value = (0.28, 0.29, 0.31, 1.0)
-    bsdf.inputs["Metallic"].default_value = 0.92
-    bsdf.inputs["Roughness"].default_value = 0.30
+    bsdf.inputs["Base Color"].default_value = (0.032, 0.034, 0.038, 1.0)
+    bsdf.inputs["Metallic"].default_value = 0.65
+    bsdf.inputs["Roughness"].default_value = 0.42
     mats["port_metal"] = m_pmetal
 
     # 6. Copper / Gold Contacts (for AC pins & subtle internal contacts)
@@ -499,9 +498,9 @@ def add_usbc_detail(name, x, y_surface, z, facing_sign, mats, col, parent):
     sleeve.parent = parent
     objs.append(sleeve)
 
-    # 3. Center USB-C tongue tab (recessed inside cavity)
-    tongue_depth = 3.2 * MM
-    y_tongue = y_surface - facing_sign * (1.6 * MM + tongue_depth / 2.0)
+    # 3. Center USB-C tongue tab (recessed deeper inside dark cavity)
+    tongue_depth = 3.0 * MM
+    y_tongue = y_surface - facing_sign * (2.2 * MM + tongue_depth / 2.0)
     tongue = make_rounded_box_cutter(
         f"{name}_Tongue", 6.0 * MM, 0.65 * MM, tongue_depth, 0.20 * MM, (x, y_tongue, z), segs=4
     )
@@ -901,6 +900,31 @@ def main():
         floor.hide_render = False
     point_camera(cam, (-0.25, -0.40, 0.195), (0.0, 0.0, 0.024))
     bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH)
+
+    # Export clean GLB containing only the MacMini_M4 collection.
+    # Unlink procedural noise nodes before glTF export so Blender writes explicit roughnessFactor.
+    m_alu = bpy.data.materials.get("MacMini_Aluminum")
+    if m_alu and m_alu.node_tree:
+        bsdf = m_alu.node_tree.nodes.get("Principled BSDF")
+        if bsdf:
+            for sock_name in ("Roughness", "Normal"):
+                sock = bsdf.inputs.get(sock_name)
+                if sock:
+                    for link in list(sock.links):
+                        m_alu.node_tree.links.remove(link)
+            bsdf.inputs["Roughness"].default_value = 0.26
+
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in col_model.all_objects:
+        obj.select_set(True)
+    bpy.ops.export_scene.gltf(
+        filepath=GLB_PATH,
+        export_format="GLB",
+        use_selection=True,
+        export_apply=True,
+        export_yup=True,
+    )
+    print(f"Exported GLB file: {GLB_PATH}")
 
 
 if __name__ == "__main__":
